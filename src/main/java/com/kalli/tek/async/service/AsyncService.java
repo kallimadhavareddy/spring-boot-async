@@ -20,10 +20,7 @@ public class AsyncService {
     public void processAsync(DeferredResult<String> deferredResult) {
         executor.execute(() -> {
             try {
-                // Simulate long-running work
                 Thread.sleep(3000);
-
-                // Complete HTTP response
                 deferredResult.setResult("Async processing finished");
 
             } catch (Exception e) {

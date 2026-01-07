@@ -1,5 +1,9 @@
 package com.kalli.tek.async.service;
 
+
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -8,6 +12,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import java.util.concurrent.CompletableFuture;
 
 @Service
+@Slf4j
 public class ApiService {
 
     private final RestTemplate restTemplate = new RestTemplate();
@@ -25,32 +30,56 @@ public class ApiService {
      */
 
     @Async
-    public CompletableFuture<String> callWeatherApi() {
-        String url = "https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current=temperature_2m,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m"; // replace with real API
+    @Retry(name = "headerService")
+    @CircuitBreaker(name = "headerService", fallbackMethod = "fallbackHeader")
+    public CompletableFuture<String> callHeadersAPIApi() {
+        if (log.isInfoEnabled()) {
+            log.info("-------------->Calling headers API<------------");
+        }
+        String url = "https://httpbin.org/get"; // replace with real API
         String response = restTemplate.getForObject(url, String.class);
-        return CompletableFuture.completedFuture("Weather: callWeatherAPI"+response );
+        return CompletableFuture.completedFuture("Weather: callHeadersAPI"+response );
     }
 
-    @Async
-    public CompletableFuture<String> callNewsApi() {
-        String url = "https://newsapi.org/v2/everything?q=tesla&from=2025-11-28&sortBy=publishedAt&apiKey=1709c2d7657a44df97fa291efc045e2e";
-        String response = restTemplate.getForObject(url, String.class);
-        return CompletableFuture.completedFuture("News: callNewsApi" +response);
-    }
+
 
     @Async
     public CompletableFuture<String> callCurrencyApi() {
-//        String url = "https://api.frankfurter.dev/v1/latest"; // replace with real API
-//        String response = restTemplate.getForObject(url, String.class);
-        return CompletableFuture.completedFuture("Currency: callCurrencyApi"+getData() );
+        String url = "https://api.exchangerate-api.com/v4/latest/USD";
+        String response = restTemplate.getForObject(url, String.class);
+        return CompletableFuture.completedFuture("News: callCurrency" +response);
     }
 
-    public String getData() {
-        return webClientCurrency.get()
-                .uri("/data")
-                .retrieve().bodyToMono(String.class)
-                .block();
+
+    private CompletableFuture<String> fallbackHeader(
+            Throwable ex) {
+
+        return CompletableFuture.completedFuture(
+                "Header_SERVICE_UNAVAILABLE"
+        );
     }
+
+
+
+    @Async
+    @Retry(name = "userService")
+    @CircuitBreaker(name = "userService", fallbackMethod = "fallback")
+    public CompletableFuture<String> callUsersApi() {
+        log.info("-------------->Calling users API<------------");
+
+        return webClientCurrency.get()
+                .uri("/users2/2")
+                .retrieve()
+                .bodyToMono(String.class)
+                .toFuture()
+                .thenApply(resp -> "Currency: callUsersApi " + resp);
+    }
+
+    private CompletableFuture<String> fallback(Throwable ex) {
+        log.warn("User API fallback triggered: {}", ex.toString());
+        return CompletableFuture.completedFuture("USER_SERVICE_UNAVAILABLE");
+    }
+
 
 }
 

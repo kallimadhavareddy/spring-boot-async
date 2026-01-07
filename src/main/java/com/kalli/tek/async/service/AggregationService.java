@@ -16,8 +16,8 @@ public class AggregationService {
 
     public CompletableFuture<String> aggregateResults() {
 
-        CompletableFuture<String> weather = apiService.callWeatherApi();
-        CompletableFuture<String> news = apiService.callNewsApi();
+        CompletableFuture<String> weather = apiService.callHeadersAPIApi();
+        CompletableFuture<String> news = apiService.callUsersApi();
         CompletableFuture<String> currency = apiService.callCurrencyApi();
 
         return CompletableFuture

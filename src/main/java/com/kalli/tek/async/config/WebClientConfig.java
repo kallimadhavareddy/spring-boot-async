@@ -18,7 +18,7 @@ public class WebClientConfig {
     @Bean
     public WebClient webClientCurrency(WebClient.Builder builder) {
         return builder
-                .baseUrl("https://api.frankfurter.dev/v1/latest")
+                .baseUrl("https://jsonplaceholder.typicode.com")
                 .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .build();
     }
