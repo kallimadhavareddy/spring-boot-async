@@ -10,12 +10,10 @@ import io.github.resilience4j.reactor.retry.RetryOperator;
 
 import io.github.resilience4j.retry.Retry;
 import lombok.extern.slf4j.Slf4j;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
 
@@ -50,7 +48,9 @@ public class ApiService {
 
         return webClientHeader.get()
                 .uri("/get")
-                .exchangeToMono(response -> getHeaderResponseMono(response,HeaderResponse.class))
+                .exchangeToMono(response ->
+                        handleResponse(response, HeaderResponse.class, "Headers")
+                )
                 .transformDeferred(CircuitBreakerOperator.of(userCB))
                 .transformDeferred(RetryOperator.of(userRetry))
                 .onErrorResume(DownstreamHttpException.class, ex ->
@@ -72,7 +72,9 @@ public class ApiService {
     public CompletableFuture<ExchangeRateResponse> callCurrencyApi() {
         return webClientCurrency.get()
                 .uri("/USD")
-                .exchangeToMono(response -> getResponseMono(response, ExchangeRateResponse.class))
+                .exchangeToMono(response ->
+                        handleResponse(response, ExchangeRateResponse.class, "ExchangeRate")
+                )
                 .transformDeferred(CircuitBreakerOperator.of(userCB))
                 .transformDeferred(RetryOperator.of(userRetry))
                 .onErrorResume(DownstreamHttpException.class, ex ->
@@ -102,42 +104,30 @@ public class ApiService {
                 .toFuture();
     }
 
-    @NotNull
-    
-    private static Mono<HeaderResponse> getHeaderResponseMono(ClientResponse response, Class clazz) {
+    private static <T> Mono<T> handleResponse(
+            ClientResponse response,
+            Class<T> bodyClass,
+            String apiName
+    ) {
         if (response.statusCode().is2xxSuccessful()) {
-            return response.bodyToMono(clazz);
+            return response.bodyToMono(bodyClass);
         }
 
-        // HTTP error handling
-        return (Mono<HeaderResponse>) getObjectMono(response);
-    }
-
-    @NotNull
-
-    private static Mono<ExchangeRateResponse> getResponseMono(ClientResponse response, Class clazz) {
-        if (response.statusCode().is2xxSuccessful()) {
-            return response.bodyToMono(clazz);
-        }
-
-        // HTTP error handling
-        return (Mono<ExchangeRateResponse>) getObjectMono(response);
-    }
-
-    @NotNull
-    private static Mono<?> getObjectMono(ClientResponse response) {
         return response.bodyToMono(String.class)
                 .defaultIfEmpty("No response body")
                 .flatMap(body -> {
-                    log.error("Headers API HTTP {} - {}",
-                            response.statusCode().value(), body);
+                    log.error("{} API HTTP {} - {}",
+                            apiName,
+                            response.statusCode().value(),
+                            body);
 
                     return Mono.error(new DownstreamHttpException(
-                            "Headers API failed",
+                            apiName + " API failed",
                             response.statusCode().value(),
                             body
                     ));
                 });
     }
+
 }
 

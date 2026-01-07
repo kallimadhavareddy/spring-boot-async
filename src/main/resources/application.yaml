@@ -6,3 +6,16 @@ logging:
   level:
     io.github.resilience4j.retry: DEBUG
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: async-service
+
+
