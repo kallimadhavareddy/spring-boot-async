@@ -15,22 +15,17 @@ public class AggregationService {
     }
 
     public CompletableFuture<String> aggregateResults() {
-
-        CompletableFuture<String> weather = apiService.callHeadersAPIApi();
         CompletableFuture<String> news = apiService.callUsersApi();
-        CompletableFuture<String> currency = apiService.callCurrencyApi();
-
-        return CompletableFuture
-                .allOf(weather, news, currency)
+              return CompletableFuture
+                .allOf( news)
                 .thenApply(v -> """
                         Combined Response:<br>
                         <b>%s </b> <br>
-                        <b>%s </b> <br>
-                        <b>%s </b> <br>
+                    
                         """.formatted(
-                        weather.join(),
-                        news.join(),
-                        currency.join()
+
+                        news.join()
+
                 ));
     }
 }
