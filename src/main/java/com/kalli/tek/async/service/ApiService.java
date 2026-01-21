@@ -44,7 +44,7 @@ public class ApiService {
     @Async
     public CompletableFuture<HeaderResponse> callHeadersAPIApi() {
 
-        log.info("Calling Headers API");
+        log.info("Calling Headers API test");
 
         return webClientHeader.get()
                 .uri("/get")
@@ -92,7 +92,7 @@ public class ApiService {
 
     @Async
     public CompletableFuture<String> callUsersApi() {
-        System.out.println("Calling users API");
+        log.info("Calling users API");
         return webClientUser.get()
                 .uri("/users/tst¡/2")
                 .retrieve()

@@ -1,6 +1,8 @@
 spring:
   application:
     name: spring-boot-async
+  profiles:
+    active: local
 
 logging:
   level:
@@ -17,5 +19,16 @@ management:
   metrics:
     tags:
       application: async-service
+google:
+  client-id: ${CLIENT_ID_GOOGLE}
+  client-secret: ${CLIENT_SECRET_GOOGLE}
+# API Configuration
+api:
+  timeout: 5s
+  retry:
+    max-attempts:3
+
+
+
 
 
