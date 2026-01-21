@@ -1,5 +1,6 @@
 package com.kalli.tek.async.service;
 
+import com.kalli.tek.async.data.FinalResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -61,7 +62,7 @@ public class AsyncService {
                 }
             });
     }
-    public void aggregateResults(DeferredResult<String> deferredResult) {
+    public void aggregateResults(DeferredResult<FinalResponse> deferredResult) {
         log.info("Starting results aggregation with timeout: {}", processingTimeout);
         
         executor.execute(() -> {

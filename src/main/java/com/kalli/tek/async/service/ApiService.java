@@ -3,6 +3,7 @@ package com.kalli.tek.async.service;
 import com.kalli.tek.async.data.ErrorResponse;
 import com.kalli.tek.async.data.ExchangeRateResponse;
 import com.kalli.tek.async.data.HeaderResponse;
+import com.kalli.tek.async.data.User;
 import com.kalli.tek.async.exception.DownstreamHttpException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.reactor.circuitbreaker.operator.CircuitBreakerOperator;
@@ -91,16 +92,40 @@ public class ApiService {
     }
 
     @Async
-    public CompletableFuture<String> callUsersApi() {
+    public CompletableFuture<User> callUsersApi() {
         log.info("Calling users API");
         return webClientUser.get()
-                .uri("/users/tst¡/2")
+                .uri("/users/2")
                 .retrieve()
-                .bodyToMono(String.class)
+                .bodyToMono(User.class)
                 .transformDeferred(CircuitBreakerOperator.of(userCB))
                 .transformDeferred(RetryOperator.of(userRetry))
                 .doOnError(ex -> System.err.println("API FAILED: " + ex.getMessage()))
-                .onErrorResume(ex -> Mono.just("USER_SERVICE_UNAVAILABLE"))
+                .onErrorResume(DownstreamHttpException.class, ex ->
+                        Mono.just(new User(
+                                0,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                new ErrorResponse(ex.statusCode(),ex.getMessage())
+                        )))
+                .onErrorResume(Exception.class, ex ->
+                        Mono.just(new User(
+                                0,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null,
+                                new ErrorResponse(500, "Exception while calling api")
+                        ))
+                )
                 .toFuture();
     }
 

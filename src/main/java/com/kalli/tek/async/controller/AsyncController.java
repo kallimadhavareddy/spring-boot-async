@@ -1,10 +1,17 @@
 package com.kalli.tek.async.controller;
 
 import com.kalli.tek.async.AsyncResponseFactory;
+import com.kalli.tek.async.data.FinalResponse;
 import com.kalli.tek.async.service.AsyncService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +27,8 @@ import java.util.concurrent.TimeoutException;
 @RequestMapping("/api/async")
 public class AsyncController {
 
+    private OAuth2AuthorizedClientService authorizedClientService;
+
     private final AsyncService asyncService;
     private final AsyncResponseFactory factory;
     
@@ -30,7 +39,8 @@ public class AsyncController {
     private Duration aggregationTimeout;
 
 
-    public AsyncController(AsyncService asyncService, AsyncResponseFactory factory) {
+    public AsyncController(OAuth2AuthorizedClientService authorizedClientService, AsyncService asyncService, AsyncResponseFactory factory) {
+        this.authorizedClientService = authorizedClientService;
         this.asyncService = asyncService;
         this.factory = factory;
     }
@@ -46,7 +56,7 @@ public class AsyncController {
     }
 
     @GetMapping("/aggregation")
-    public DeferredResult<String> asyncTwo() {
+    public DeferredResult<FinalResponse> asyncTwo() {
         log.info("Received request for async aggregation");
         
         return factory.create(aggregationTimeout.toMillis(), deferredResult -> {
@@ -81,6 +91,18 @@ public class AsyncController {
     public ResponseEntity<String> health() {
         log.debug("Health check requested");
         return ResponseEntity.ok("Async controller is healthy");
+    }
+
+    @GetMapping("/token")
+    public String token(@RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
+
+        /*OAuth2AuthorizedClient client =
+                authorizedClientService.loadAuthorizedClient(
+                        authentication.getAuthorizedClientRegistrationId(),
+                        authentication.getName()
+                );*/
+
+        return client.getAccessToken().getTokenValue();
     }
     
     // Getter methods for configuration
