@@ -3,6 +3,17 @@ spring:
     name: spring-boot-async
   profiles:
     active: local
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: 43709599630-cmujlinl0v0hm3ev6q6pnn4jbm03sft8.apps.googleusercontent.com
+            client-secret: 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
+          scope:
+            - email
+            - profile
+
 
 logging:
   level:
@@ -27,6 +38,7 @@ api:
   timeout: 5s
   retry:
     max-attempts:3
+
 
 
 

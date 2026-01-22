@@ -9,7 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
-import org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -93,18 +92,29 @@ public class AsyncController {
         return ResponseEntity.ok("Async controller is healthy");
     }
 
-    @GetMapping("/token")
-    public String token(@RegisteredOAuth2AuthorizedClient("google") OAuth2AuthorizedClient client) {
+/*    @GetMapping("/token")
+    public String token(@AuthenticationPrincipal OAuth2User user) {
+        log.info("OAuth2 token requested for user: {}", user.getName());
+        return "User authenticated: " + user.getName() + " (" + user.getAttribute("email") + ")";
+    }*/
 
-        /*OAuth2AuthorizedClient client =
+    @GetMapping("/token")
+    public String token(OAuth2AuthenticationToken authentication) {
+
+        OAuth2AuthorizedClient client =
                 authorizedClientService.loadAuthorizedClient(
                         authentication.getAuthorizedClientRegistrationId(),
                         authentication.getName()
-                );*/
+                );
 
+        if (client == null) {
+            return "No OAuth2 client found. Are you logged in with Google?";
+        }
         return client.getAccessToken().getTokenValue();
     }
-    
+
+
+
     // Getter methods for configuration
     public long getBasicTimeoutMs() {
         return basicTimeout.toMillis();
