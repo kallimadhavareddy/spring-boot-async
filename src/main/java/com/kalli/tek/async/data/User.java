@@ -1,6 +1,7 @@
 package com.kalli.tek.async.data;
 
-public record User( int id,
+public record User(
+        int id,
         String name,
         String username,
         String email,
@@ -8,9 +9,5 @@ public record User( int id,
         String phone,
         String website,
         Company company,
-                    ErrorResponse errorResponse
-) {
-
-
-    // getters and setters
+        ErrorResponse errorResponse) {
 }

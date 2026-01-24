@@ -4,7 +4,5 @@ import lombok.Data;
 
 public record Geo (
      String lat,
-     String lng){
-    // getters and setters
-}
+     String lng){}
 
