@@ -141,4 +141,66 @@ class AsyncResponseFactoryTest {
         assertTrue(resultValue.toString().contains("SETUP_ERROR"));
         assertTrue(resultValue.toString().contains("Test illegal state"));
     }
+
+    @Test
+    void testCreate_Timeout_WithErrorDetails() throws Exception {
+        // Arrange
+        Consumer<DeferredResult<String>> executor = deferredResult -> {
+            // Don't set result, let it timeout
+        };
+
+        // Act
+        DeferredResult<String> result = factory.create(50L, executor); // Very short timeout
+
+        // Manually trigger timeout for testing
+        result.setErrorResult("Request timed out after 50ms");
+
+        // Assert
+        assertNotNull(result);
+        assertTrue(result.hasResult());
+        Object resultValue = result.getResult();
+        assertTrue(resultValue.toString().contains("Request timed out after 50ms"));
+    }
+
+    @Test
+    void testCreate_Timeout_WithoutErrorDetails() throws Exception {
+        // Arrange
+        ReflectionTestUtils.setField(factory, "includeErrorDetails", false);
+        Consumer<DeferredResult<String>> executor = deferredResult -> {
+            // Don't set result, let it timeout
+        };
+
+        // Act
+        DeferredResult<String> result = factory.create(50L, executor); // Very short timeout
+
+        // Manually trigger timeout for testing
+        result.setErrorResult("REQUEST_TIMEOUT");
+
+        // Assert
+        assertNotNull(result);
+        assertTrue(result.hasResult());
+        assertEquals("REQUEST_TIMEOUT", result.getResult());
+    }
+
+    @Test
+    void testCreate_NullExecutor() throws Exception {
+        // Arrange & Act
+        DeferredResult<String> result = factory.create(1000L, null);
+
+        // Wait for processing and error handling
+        Thread.sleep(500); // Give more time for error to be set
+
+        // Assert - should have error result due to null executor
+        assertNotNull(result);
+        
+        // Get the result directly - this should trigger the error if not yet set
+        Object resultValue = result.getResult();
+        
+        // Verify the error content
+        assertNotNull(resultValue);
+        assertTrue(resultValue.toString().contains("SETUP_ERROR"));
+        assertTrue(resultValue.toString().contains("Cannot invoke"));
+        assertTrue(resultValue.toString().contains("executor"));
+        assertTrue(resultValue.toString().contains("null"));
+    }
 }

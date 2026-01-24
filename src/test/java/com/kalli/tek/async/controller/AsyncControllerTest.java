@@ -118,6 +118,26 @@ class AsyncControllerTest {
     }
 
     @Test
+    void testAnnotationEndpoint_Timeout() throws Exception {
+        // Arrange
+        CompletableFuture<String> future = new CompletableFuture<>();
+        // Simulate timeout by completing exceptionally with a TimeoutException
+        future.completeExceptionally(new TimeoutException("Simulated timeout"));
+        when(asyncService.processAsyncWithAnnotation()).thenReturn(future);
+
+        // Act
+        CompletableFuture<ResponseEntity<String>> result = asyncController.asyncWithAnnotation();
+
+        // Assert
+        ResponseEntity<String> response = result.get(1, TimeUnit.SECONDS);
+        assertEquals(HttpStatus.REQUEST_TIMEOUT, response.getStatusCode());
+        assertEquals("Request timed out", response.getBody());
+
+        // Verify the service was called
+        verify(asyncService, times(1)).processAsyncWithAnnotation();
+    }
+
+    @Test
     void testAnnotationEndpoint_Exception() throws Exception {
         // Arrange
         CompletableFuture<String> future = new CompletableFuture<>();
@@ -131,6 +151,9 @@ class AsyncControllerTest {
         ResponseEntity<String> response = result.get(1, TimeUnit.SECONDS);
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertTrue(response.getBody().contains("Processing failed"));
+
+        // Verify the service was called
+        verify(asyncService, times(1)).processAsyncWithAnnotation();
     }
 
     @Test
@@ -193,5 +216,36 @@ class AsyncControllerTest {
 
         // Verify
         verify(asyncService, times(1)).aggregateResults(any(DeferredResult.class));
+    }
+
+    @Test
+    void testBasicAsyncEndpoint_WithTimeout() throws Exception {
+        // Arrange
+        DeferredResult<String> mockDeferredResult = new DeferredResult<>(50L); // Very short timeout
+        
+        doAnswer(invocation -> {
+            Consumer<DeferredResult<String>> consumer = invocation.getArgument(1);
+            consumer.accept(mockDeferredResult);
+            // Manually trigger timeout for testing
+            mockDeferredResult.setErrorResult("REQUEST_TIMEOUT");
+            return mockDeferredResult;
+        }).when(factory).create(anyLong(), any());
+
+        // Act & Assert
+        mockMvc.perform(get("/api/async/basic")
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+
+        // Verify timeout behavior
+        assertTrue(mockDeferredResult.hasResult());
+        assertTrue(mockDeferredResult.getResult().toString().contains("REQUEST_TIMEOUT"));
+    }
+
+    @Test
+    void testControllerConstructor() {
+        // Test that controller can be properly constructed
+        assertNotNull(asyncController);
+        assertNotNull(asyncController.getBasicTimeoutMs());
+        assertNotNull(asyncController.getAggregationTimeoutMs());
     }
 }

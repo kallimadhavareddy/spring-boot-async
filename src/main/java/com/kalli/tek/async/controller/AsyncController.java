@@ -6,11 +6,6 @@ import com.kalli.tek.async.service.AsyncService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,8 +21,6 @@ import java.util.concurrent.TimeoutException;
 @RequestMapping("/api/async")
 public class AsyncController {
 
-    private OAuth2AuthorizedClientService authorizedClientService;
-
     private final AsyncService asyncService;
     private final AsyncResponseFactory factory;
     
@@ -37,9 +30,7 @@ public class AsyncController {
     @Value("${controller.timeout.aggregation:10s}")
     private Duration aggregationTimeout;
 
-
-    public AsyncController(OAuth2AuthorizedClientService authorizedClientService, AsyncService asyncService, AsyncResponseFactory factory) {
-        this.authorizedClientService = authorizedClientService;
+    public AsyncController(AsyncService asyncService, AsyncResponseFactory factory) {
         this.asyncService = asyncService;
         this.factory = factory;
     }
@@ -91,29 +82,6 @@ public class AsyncController {
         log.debug("Health check requested");
         return ResponseEntity.ok("Async controller is healthy");
     }
-
-/*    @GetMapping("/token")
-    public String token(@AuthenticationPrincipal OAuth2User user) {
-        log.info("OAuth2 token requested for user: {}", user.getName());
-        return "User authenticated: " + user.getName() + " (" + user.getAttribute("email") + ")";
-    }*/
-
-    @GetMapping("/token")
-    public String token(OAuth2AuthenticationToken authentication) {
-
-        OAuth2AuthorizedClient client =
-                authorizedClientService.loadAuthorizedClient(
-                        authentication.getAuthorizedClientRegistrationId(),
-                        authentication.getName()
-                );
-
-        if (client == null) {
-            return "No OAuth2 client found. Are you logged in with Google?";
-        }
-        return client.getAccessToken().getTokenValue();
-    }
-
-
 
     // Getter methods for configuration
     public long getBasicTimeoutMs() {
