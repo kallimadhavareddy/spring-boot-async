@@ -6,6 +6,7 @@ import com.kalli.tek.async.service.AsyncService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +20,7 @@ import java.util.concurrent.TimeoutException;
 @Slf4j
 @RestController
 @RequestMapping("/api/async")
+@CrossOrigin(origins = "http://localhost:4200") // instead of nginx we used this CrossOrigin to enable trafic between Angular and spring boot
 public class AsyncController {
 
     private final AsyncService asyncService;
@@ -87,7 +89,6 @@ public class AsyncController {
     public long getBasicTimeoutMs() {
         return basicTimeout.toMillis();
     }
-    
     public long getAggregationTimeoutMs() {
         return aggregationTimeout.toMillis();
     }
